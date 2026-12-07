@@ -17,54 +17,32 @@ namespace MyDses{
     Space Complexity: O(n) 
 */
     template <class T>
-    class Array{
-        std::unique_ptr<T[]> _pArray;
+    class Array {
+        std::unique_ptr<T[]> _data;
+        size_t _size;
+
+        void check(size_t i) const { if (i >= _size) throw std::out_of_range("Array index"); }
 
         public:
-            size_t capacity;
-            Array(size_t capacity) : capacity(capacity) , _pArray(std::make_unique<T[]>(capacity)){}
+            explicit Array(size_t n = 0)
+                : _data(n ? std::make_unique<T[]>(n) : nullptr), _size(n) {}
 
-            T& operator [](size_t index){
-                if(index >= capacity || index < 0)throw std::out_of_range("Out of range");
-
-                return _pArray[index];
+            Array(const Array& o) : Array(o._size) {
+                for (size_t i = 0; i < _size; ++i) _data[i] = o._data[i];
             }
+            Array(Array&& o) noexcept
+                : _data(std::move(o._data)), _size(std::exchange(o._size, 0)) {}
 
-            size_t size() const { return capacity; }
-            T& first() {return _pArray[0];}
-            T& last(){return _pArray[capacity-1];}
-            bool empty()const{return size == 0;}
+            Array& operator=(Array o) noexcept { swap(o); return *this; }  // copy-and-swap
 
-            Array& operator=(const Array& other) {
-                //Compare addresses
-                if(this != &other){
-                    std::unique_ptr<T[]> pNewArr = std::make_unique<T[]>(other.capacity);
+            T&       operator[](size_t i)       { check(i); return _data[i]; }
+            const T& operator[](size_t i) const { check(i); return _data[i]; }
+            T&       first() { return (*this)[0]; }
+            T&       last()  { return (*this)[_size - 1]; }   // size 0 wraps, so it throws
+            size_t   size()  const noexcept { return _size; }
+            bool     empty() const noexcept { return _size == 0; }
 
-                    for(size_t i = 0;i < other.capacity;++i)
-                        pNewArr[i] = other._pArray[i]; 
-
-                    _pArray = pNewArr;
-                    this->capacity = other.capacity;
-
-                    return *this;
-                }
-
-                return *this;
-            }
-
-            Array(const Array& other) : capacity(other.capacity), _pArray(std::make_unique<T[]>(other.capacity)) {
-                for(size_t i = 0; i < capacity; ++i)
-                    _pArray[i] = other._pArray[i];
-            }
-
-            void swap(Array& other) {
-                // Exchange capacities
-                std::swap(this->capacity, other.capacity);
-                
-                // Exchange unique pointers
-                // This swaps ownership - no data is copied!
-                this->_pArray.swap(other._pArray);
-            }
+            void swap(Array& o) noexcept { _data.swap(o._data); std::swap(_size, o._size); }
     };
 
     /*
