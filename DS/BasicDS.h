@@ -65,28 +65,26 @@ namespace MyDses{
         size_t _curIndex;
         Array<T> array; 
 
+        void grow() {
+            size_t cap = array.size();
+            size_t new_cap = std::max(cap + cap / 2, cap + 1);        // always bigger
+            Array<T> bigger(new_cap);
+            for (size_t i = 0; i < _curIndex; ++i)
+                bigger[i] = std::move(array[(_startIndex + i) % cap]);  // move, don't copy
+            array.swap(bigger);
+            _startIndex = 0;                                           // ring unwrapped
+        }
+
         public:
             DArray(size_t capacity) : array(capacity), _curIndex(0), _startIndex(0){}
             DArray() : array(0), _curIndex(0), _startIndex(0){}
 
             //o(1) ,o(n) when needing space
-            void add_back(const T& elem){
-                if(_curIndex >= array.size()){ 
-                    //capacity + _curIndex/2 = newCapacity 
-                    size_t new_capacity = array.size() + _curIndex/2;
-
-                    if (new_capacity == 0) new_capacity = 1;  // Minimum capacity
-
-                    Array<T> newArr(new_capacity);
-
-                    for(size_t i = 0;i < _curIndex;++i)
-                        newArr[i] = array[(_startIndex + i) % array.size()];
-
-                    array.swap(newArr);
-                }
-
-                array[(_startIndex + _curIndex) % array.size()] = elem;
-                _curIndex++;
+            void add_back(const T& elem) {
+                T copy = elem;                                             // survives growth
+                if (_curIndex == array.size()) grow();
+                array[(_startIndex + _curIndex) % array.size()] = std::move(copy);
+                ++_curIndex;
             }
             
             //o(1) ,o(n) when needing space
@@ -114,11 +112,8 @@ namespace MyDses{
             
             //o(1)
             void pop_back() {
-                if (_curIndex > 0) {
-                    array[(_startIndex + _curIndex - 1) % array.size()].~T();
-                    --_curIndex;
-                    //this does nothing for primitive types but we cant always expect them to be primitive
-                }
+                if (_curIndex == 0) return;
+                --_curIndex;                                               // no manual ~T()
             }
 
             //o(1)
