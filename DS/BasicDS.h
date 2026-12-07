@@ -147,6 +147,7 @@ namespace MyDses{
             size_t size() const { return _curIndex; }
             T& first() {return array[_startIndex];}
             T& last(){return array[(_startIndex + _curIndex - 1) % array.size()];}
+            T& last()const {return array[(_startIndex + _curIndex - 1) % array.size()];}
             bool empty()const {return size() == 0;}
 
             T& operator [](size_t index){
@@ -167,28 +168,22 @@ namespace MyDses{
 */
     //LIFO
     template <class T>
-    class MStack{
-        size_t _capacity;
-        size_t _curIndex;
+    class MStack {
         DArray<T> _stack;
 
-        public:
+    public:
+        MStack() = default;
+        explicit MStack(size_t capacity) : _stack(capacity) {}
 
-        MStack<T>(size_t capacity) : _capacity(capacity), _curIndex(0), _stack(capacity){}
-        MStack<T>() : _capacity(0), _curIndex(0), _stack(){}
+        void push(const T& v) { _stack.add_back(v); }
+        void push(T&& v)      { _stack.add_back(std::move(v)); }
+        void pop()            { _stack.pop_back(); }
 
-        void push(const T& element){
-            _stack.add_back(element);
-        }
-        T& top() const{
-            return _stack.last();
-        }
-        void pop(){
-            _stack.pop_back();
-        }
+        T&       top()       { return _stack.last(); }
+        const T& top() const { return _stack.last(); }   // needs a const last() in DArray
 
-        size_t size() const{return _stack.size();}
-        bool empty()const {return size() == 0;}
+        size_t size()  const { return _stack.size(); }
+        bool   empty() const { return _stack.empty(); }
     };
 
 /*
